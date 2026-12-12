@@ -4998,9 +4998,41 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # ==================== MAIN & POST INIT SECTION ====================
 _bg_tasks = []
+_render_server = None
+
+async def _start_render_keepalive_server():
+    port = int(os.environ.get("PORT", "10000"))
+
+    async def _handle(reader, writer):
+        try:
+            await reader.read(1024)
+            body = b"OK"
+            headers = (
+                b"HTTP/1.1 200 OK\r\n"
+                b"Content-Type: text/plain; charset=utf-8\r\n"
+                + f"Content-Length: {len(body)}\r\n".encode()
+                + b"Connection: close\r\n\r\n"
+            )
+            writer.write(headers + body)
+            await writer.drain()
+        finally:
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
+
+    server = await asyncio.start_server(_handle, "0.0.0.0", port)
+    print(f"[render] HTTP port listener active on 0.0.0.0:{port}")
+    return server
 
 async def post_init(application):
+    global _render_server
     _bg_tasks.clear()
+    try:
+        _render_server = await _start_render_keepalive_server()
+    except Exception as e:
+        print(f"Render port server warning: {e}")
     for _ in range(20):
         _bg_tasks.append(asyncio.create_task(worker()))
     _bg_tasks.append(asyncio.create_task(monitor_loop(application)))
@@ -5008,6 +5040,14 @@ async def post_init(application):
     _bg_tasks.append(asyncio.create_task(liveaccess_refresh_loop()))
 
 async def post_shutdown(application):
+    global _render_server
+    if _render_server is not None:
+        _render_server.close()
+        try:
+            await _render_server.wait_closed()
+        except Exception:
+            pass
+        _render_server = None
     for t in _bg_tasks:
         if not t.done():
             t.cancel()
