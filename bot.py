@@ -61,7 +61,7 @@ InlineKeyboardButton = _compat_button(InlineKeyboardButton)
 # ==================== CONFIG SECTION ====================
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "9116406676:AAFceknoKL78ROJOKfVi93xhID4jWtla-Jk")
-API_KEY = os.environ.get("API_KEY", "MIAHSMS_93DD67448A88DFE96304F382")
+API_KEY = os.environ.get("API_KEY", "MIAHSMS_036B052332A6FCC21A4D1C7A")
 BASE_URL = "https://miahsms.com/bot"           # Your panel domain (without trailing slash)
 
 # ==================== EDIT HERE: ADMINS / GROUP ID / ALL TELEGRAM LINKS ====================
